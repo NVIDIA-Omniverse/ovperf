@@ -1,0 +1,9 @@
+Third-party notices
+===================
+
+YATP
+----
+ovperf-multinode includes YATP under Apache-2.0. Its license, notice and
+vendor record ship alongside the source in
+packages/ovperf-multinode/src/ovperf/multinode/_vendor/yatp/. See also
+packages/ovperf-multinode/THIRD-PARTY-NOTICES.txt.

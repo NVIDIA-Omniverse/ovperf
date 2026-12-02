@@ -1,0 +1,24 @@
+[
+  {"name": "historical timeline"},
+  {"name": "empty arrays", "timeline": {"series_chunks": []}, "series": {"unobserved": []}},
+  {"name": "producer entries", "timeline": {"series_chunks": [
+    {"start_s": 0, "end_s": 1, "points": 3, "artifact": "a/s-1.json"},
+    {"start_s": 1, "end_s": 2, "points": 2, "artifact": "a/s-2.json"}
+  ]}, "series": {"unobserved": [{"from": 0, "to": 0.25, "mean": 0.5}, {"from": 1, "to": 1}]}},
+  {"name": "inclusive chunk bounds and uncapped window", "timeline": {"series_chunks": [
+    {"start_s": 2, "end_s": 2, "artifact": ""}
+  ]}, "series": {"unobserved": [{"from": 0, "to": 3, "mean": 0}]}},
+  {"name": "endpoints equal at dashboard precision", "series": {"unobserved": [{"from": 9007199254740993, "to": 9007199254740992}]}},
+  {"name": "chunk past end", "timeline": {"series_chunks": [{"start_s": 0, "end_s": 3, "artifact": "x"}]}, "error": "invalid resource series chunks"},
+  {"name": "reversed chunk", "timeline": {"series_chunks": [{"start_s": 1, "end_s": 0, "artifact": "x"}]}, "error": "invalid resource series chunks"},
+  {"name": "missing artifact", "timeline": {"series_chunks": [{"start_s": 0, "end_s": 1}]}, "error": "invalid resource series chunks"},
+  {"name": "null index", "timeline": {"series_chunks": null}, "error": "invalid resource series chunks"},
+  {"name": "null chunk", "timeline": {"series_chunks": [null]}, "error": "invalid resource series chunks"},
+  {"name": "boolean start", "timeline": {"series_chunks": [{"start_s": false, "end_s": 1, "artifact": "x"}]}, "error": "invalid resource series chunks"},
+  {"name": "reversed window", "series": {"unobserved": [{"from": 1, "to": 0}]}, "error": "invalid unobserved window"},
+  {"name": "negative start", "series": {"unobserved": [{"from": -1, "to": 0}]}, "error": "invalid unobserved window"},
+  {"name": "missing end", "series": {"unobserved": [{"from": 0}]}, "error": "invalid unobserved window"},
+  {"name": "null windows", "series": {"unobserved": null}, "error": "invalid unobserved window"},
+  {"name": "null mean", "series": {"unobserved": [{"from": 0, "to": 1, "mean": null}]}, "error": "invalid unobserved window"},
+  {"name": "negative mean in second window", "series": {"unobserved": [{"from": 0, "to": 1}, {"from": 1, "to": 2, "mean": -1}]}, "error": "invalid unobserved window"}
+]

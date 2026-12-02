@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+[project]
+name = "ovperf-profile-generator"
+version = "0.1.10"
+description = "Standalone Nsight capture to profile viewer bundle generator"
+readme = "README.pypi.md"
+license = "Apache-2.0"
+license-files = ["EXTERNAL-MATERIALS-NOTICE.txt", "LICENSE"]
+requires-python = ">=3.10"
+dependencies = ["psutil>=5.9,<7"]
+
+[project.optional-dependencies]
+fast-json = ["msgspec>=0.22,<1"]
+
+[project.scripts]
+ovperf-profile-symbols = "ovperf.profile_symbols:main"
+ovperf-profile-generator = "ovperf.profile_generator:main"
+ovperf-profile-ui = "ovperf.profile_ui:main"
+
+[build-system]
+requires = ["uv_build>=0.11.1,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "ovperf"
+namespace = true

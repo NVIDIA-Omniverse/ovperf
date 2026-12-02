@@ -1,0 +1,7 @@
+Yet Another Telemetry Project (YATP)
+Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES.
+
+The named-span report and Python instrument derive from
+the common/profiling module of an NVIDIA sample project, at revision
+8879079585df00a7615539fcb8cd1f1b24e6ed26, under Apache-2.0.
+The C++ instrument adapts the same project's header-only instrument.

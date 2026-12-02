@@ -1,0 +1,22 @@
+ovperf-multinode
+Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This wheel contains the NVIDIA-authored ovperf.multinode Python modules and
+collector launcher C source, together with the NVIDIA-authored YATP package
+under ovperf.multinode._vendor.yatp. YATP is licensed under Apache-2.0; its
+LICENSE, NOTICE and VENDOR.json (its version, source revision, local changes
+and file checksums) are included beside the code.
+Its license and notice are also included in the wheel's .dist-info/licenses/.
+It does not bundle other third-party Python packages,
+the collector native library, NVTX headers, the NVML header/runtime, an SSH
+client, a C compiler, or container images.
+
+ovperf-remote is installed separately. Its dependency chain includes
+ovperf-runner, ovperf-profile-generator, and ovperf-collector, together with
+their declared dependencies. Each dependency retains its own license and notices.
+
+The user-controlled collector watcher build uses separately supplied collector
+sources and their NVTX notices. The official NVML header is a build input,
+obtained through the collector's pinned, hash-verified resolver or a supported
+local override. The NVIDIA driver/NVML runtime is provided by the host.
+Refer to the collector's license and third-party notices for those components.

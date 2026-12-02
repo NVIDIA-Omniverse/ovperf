@@ -1,0 +1,295 @@
+<!doctype html>
+<!--
+SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+SPDX-License-Identifier: Apache-2.0
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="ovperf-theme-contract" content="1">
+  <title>ovperf profile viewer</title>
+  <!-- Paint the loading screen before the hosted, nonblocking stylesheet arrives. -->
+  <style>
+    html { color-scheme: dark; background: var(--ovperf-ui-background, #0a0d12); }
+    body { margin: 0; background: var(--ovperf-ui-background, #0a0d12); color: var(--ovperf-ui-text, #edf3f8); }
+    body:has(> .bundled-viewer-fallback > progress:not([hidden])) { overflow: hidden; }
+    .bundled-viewer-fallback:has(> progress:not([hidden])) ~ :is(.skip-link, .masthead, main, footer) { visibility: hidden; }
+    body > .bundled-viewer-fallback {
+      box-sizing: border-box; position: fixed; z-index: 100;
+      inset: 0; margin: auto; height: fit-content;
+      width: min(30rem, calc(100vw - 2rem)); padding: 1.5rem;
+      max-height: calc(100dvh - 2rem); overflow-y: auto;
+      border: 1px solid var(--ovperf-ui-border, #2b3644); border-top: 2px solid #76b900; border-radius: var(--ovperf-ui-panel-radius, .75rem);
+      background: var(--ovperf-ui-surface, #111720); color: var(--ovperf-ui-text, #edf3f8); font: 14px/1.5 var(--ovperf-ui-font-family, system-ui, sans-serif);
+      box-shadow: 0 1rem 3rem #0004;
+    }
+    body > .bundled-viewer-fallback:has(> progress[hidden]) { inset: auto .75rem .75rem auto; margin: 0; }
+    body > .bundled-viewer-fallback [data-ovperf-fallback-message] { font-weight: 600; }
+    body > .bundled-viewer-fallback progress {
+      display: block; width: 100%; height: .4rem; margin: 1rem 0; accent-color: #76b900;
+    }
+    body > .bundled-viewer-fallback a {
+      display: inline-block; margin: .25rem 1rem .25rem 0; color: #b9ef5f;
+      font-size: .85rem; font-weight: 400; text-underline-offset: .2em;
+    }
+    body > .bundled-viewer-fallback button {
+      padding: .4rem .65rem; border: 1px solid var(--ovperf-ui-border, #2b3644); border-radius: var(--ovperf-ui-control-radius, .35rem);
+      background: var(--ovperf-ui-surface-alt, #171f2a); color: var(--ovperf-ui-text, #edf3f8); font: inherit; cursor: pointer;
+    }
+    body > .bundled-viewer-fallback :focus-visible { outline: var(--ovperf-ui-focus-outline, 2px solid #b9ef5f); outline-offset: 3px; }
+  </style>
+  <link rel="stylesheet" href="hot-path.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to analysis</a>
+  <header class="masthead">
+    <div>
+      <h1>ovperf profile viewer</h1>
+      <dl class="run-info" data-ovperf-run-info hidden></dl>
+      <output id="status" class="status" aria-live="polite">Loading manifest…</output>
+    </div>
+    <details id="export-menu" class="export-menu">
+      <summary>Export selected scope</summary>
+      <div class="button-row">
+        <button id="export-html" type="button" disabled>HTML</button>
+        <button id="export-svg" type="button" disabled>SVG</button>
+        <button id="export-png" type="button" disabled>PNG</button>
+      </div>
+    </details>
+  </header>
+
+  <main id="main">
+    <details id="warning-box" class="capture-health">
+      <summary id="health-summary">Capture details</summary>
+      <div class="capture-details">
+        <h2>Warnings and evidence limits</h2>
+        <ul id="warning-list"></ul>
+        <h3>Selected scope</h3>
+        <dl id="provenance" class="details"></dl>
+        <p id="filter-counts" class="filter-counts">No detail loaded.</p>
+        <details class="diagnostics">
+          <summary>Collection diagnostics</summary>
+          <ul id="diagnostic-list"></ul>
+        </details>
+      </div>
+    </details>
+
+    <section class="panel" aria-labelledby="ai-analysis-title">
+      <h2 id="ai-analysis-title">AI bottleneck analysis</h2>
+      <div id="ai-analysis-content"><p>No saved AI analysis is available.</p></div>
+    </section>
+
+    <section id="overview-panel" class="panel" aria-labelledby="overview-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="overview-title">Window overview</h2>
+          <p>Repeated boundaries grouped by workload, cohort, domain, process, and thread.</p>
+        </div>
+        <div class="overview-controls controls">
+          <label>Find workload <input id="group-search" type="search" autocomplete="off" placeholder="boundary name"></label>
+          <label>Cohort <select id="cohort-select" disabled></select></label>
+          <label class="checkbox-label"><input id="alternate-boundaries" type="checkbox"> Include nested total boundaries</label>
+        </div>
+      </div>
+      <div id="window-overview" class="window-overview"></div>
+      <p class="scope-note">Median and P95 describe recorded elapsed ranges. Warmup and alternate boundaries stay separate. P95 uses nearest rank.</p>
+    </section>
+
+    <section id="occurrence-panel" class="panel occurrence-panel" aria-labelledby="occurrence-position">
+      <div class="section-heading">
+        <div>
+          <h2 id="occurrence-position">Boundary summary</h2>
+        </div>
+        <fieldset class="view-selector" aria-label="Boundary view">
+          <button id="summary-view" type="button" aria-pressed="true">Summary</button>
+          <button id="recorded-view" type="button" aria-pressed="false">Recorded occurrence</button>
+        </fieldset>
+        <div id="recorded-navigation" class="button-row" hidden>
+          <button id="previous-window" type="button" disabled>‹ Previous</button>
+          <button id="next-window" type="button" disabled>Next ›</button>
+        </div>
+      </div>
+      <section id="virtual-summary" aria-label="Zone statistics across occurrences">
+        <output id="virtual-description" class="scope-note">Loading zone statistics…</output>
+        <output id="virtual-loading" class="virtual-loading" aria-live="polite">
+          <span class="virtual-loading-heading">
+            <strong id="virtual-progress-label">Loading zone statistics · 0/0 occurrences</strong>
+            <button id="virtual-retry" type="button" hidden>Retry</button>
+          </span>
+          <progress id="virtual-progress" value="0" max="1" aria-labelledby="virtual-progress-label">0%</progress>
+          <span id="virtual-progress-note">Statistics appear when the complete group is ready.</span>
+        </output>
+        <div class="controls virtual-controls">
+          <label>Find zone <input id="virtual-zone-search" type="search" autocomplete="off" placeholder="zone, domain, or thread"></label>
+          <label class="checkbox-label"><input id="virtual-all-zones" type="checkbox"> Show all NVTX zones</label>
+        </div>
+        <div id="virtual-zones" class="table-wrap"></div>
+        <section class="zone-evolution-panel" aria-labelledby="zone-evolution-title">
+          <h3 id="zone-evolution-title">Zone evolution across occurrences</h3>
+          <div id="zone-evolution"></div>
+          <div class="evolution-controls controls">
+            <label>Recorded occurrence <select id="evolution-window" disabled></select></label>
+            <button id="evolution-open" type="button" disabled>Open recorded occurrence</button>
+          </div>
+        </section>
+      </section>
+      <div id="recorded-controls" hidden>
+      <details class="occurrence-browser">
+        <summary>Browse retained details</summary>
+        <div class="controls occurrence-controls">
+          <label>Find retained detail <input id="occurrence-search" type="search" placeholder="number, ID, duration, or time" autocomplete="off"></label>
+          <label>Order <select id="occurrence-sort"><option value="time">Chronological</option><option value="duration">Slowest first</option></select></label>
+          <label class="occurrence-select">Retained detail <select id="window-select" disabled></select></label>
+        </div>
+      </details>
+      <div class="controls detail-controls" aria-label="Selected occurrence controls">
+        <label>Thread <select id="thread-select" disabled><option value="">All threads</option></select></label>
+        <label>Highlight <input id="search" type="search" autocomplete="off" placeholder="range, symbol, or module" disabled></label>
+        <div class="button-row">
+          <button id="reset-filters" type="button" disabled>Reset filters</button>
+        </div>
+      </div>
+      </div>
+      <div id="recorded-detail" hidden>
+      <section class="timeline-panel" aria-labelledby="timeline-title">
+        <div class="section-heading timeline-heading">
+          <div><h3 id="timeline-title">Selected occurrence timeline</h3><p>Times are relative to the recorded window start. Collapsed activity shows coarse evidence coverage, not CPU utilization.</p></div>
+          <output id="viewport-label" aria-live="polite"></output>
+        </div>
+        <div class="timeline-toolbar" role="toolbar" aria-label="Timeline navigation">
+          <fieldset class="view-selector" aria-label="Pointer drag mode">
+            <button id="pan-mode" type="button" aria-pressed="true">Pan</button>
+            <button id="range-mode" type="button" aria-pressed="false">Select range</button>
+          </fieldset>
+          <div class="button-row">
+            <button id="open-nvtx" type="button" disabled title="Open nested NVTX zones around the selection or center of the view">Open NVTX zones</button>
+            <button id="zoom-out" type="button" disabled aria-label="Zoom timeline out">−</button>
+            <button id="zoom-in" type="button" disabled aria-label="Zoom timeline in">+</button>
+            <button id="zoom-selection" type="button" disabled>Fit selection</button>
+            <button id="reset-view" type="button" disabled>Fit window</button>
+          </div>
+          <fieldset class="range-fields" aria-label="Exact selected range">
+            <label>Range start (ns) <input id="range-start" type="text" inputmode="numeric" pattern="[0-9]+" disabled></label>
+            <label>Range end (ns) <input id="range-end" type="text" inputmode="numeric" pattern="[0-9]+" disabled></label>
+            <button id="apply-range" type="button" disabled>Set range</button>
+            <label>Thread ID <input id="thread-id" type="text" inputmode="numeric" placeholder="TID or global thread ID" disabled></label>
+            <button id="apply-thread" type="button" disabled>Set thread</button>
+            <button id="all-threads" type="button" disabled>All threads</button>
+            <label>Detail memory <select id="detail-memory-budget" title="Budget for decoded detail pages, not total browser memory. Increase for more detail; zoom in to need less memory.">
+              <option value="64">64 MiB</option><option value="128">128 MiB</option>
+              <option value="256">256 MiB</option><option value="512">512 MiB</option>
+              <option value="1024">1 GiB</option>
+            </select></label>
+          </fieldset>
+        </div>
+        <details class="timeline-help">
+          <summary>Timeline gestures and keyboard help</summary>
+          <p>Wheel scrolls lanes. Horizontal or Shift+wheel pans time. Ctrl+wheel or pinch zooms at the pointer. Drag pans; switch to Select range to drag an interval. Space+drag always pans. Arrow keys pan/scroll, +/- zoom, F fits the selection, Home fits the window, and Escape cancels or clears selection.</p>
+        </details>
+        <label class="timeline-option"><input id="all-timeline-ranges" type="checkbox"> Show all NVTX ranges</label>
+        <p class="muted">Show all expands every thread with NVTX data. Set thread focuses one thread. Sample source only filters sampled stacks.</p>
+        <label class="timeline-option">Sample source <select id="sample-source"><option value="periodic-cpu">Native CPU</option><option value="periodic-python">Python</option></select></label>
+        <div class="legend" aria-label="Timeline legend">
+          <span><i class="swatch nvtx"></i>NVTX interval</span>
+          <span><i class="swatch hot"></i>Largest recorded branch</span>
+          <span id="sample-legend"><i class="swatch sample"></i>CPU sample density</span>
+          <span id="support-legend" title="Sampled stack rows show estimated support. Shared names span nearby matching cells; outlines and gaps retain separate evidence."><i class="swatch support"></i>Sampled stacks (reconstructed support)</span>
+          <span><i class="swatch match"></i>Highlight</span>
+        </div>
+        <section id="collector-metrics" aria-labelledby="collector-title">
+          <details>
+            <summary id="collector-title">Collector metrics</summary>
+            <label>Find metric <input id="collector-search" type="search" autocomplete="off"></label>
+            <div id="collector-choices" class="collector-choices"></div>
+          </details>
+          <output id="collector-status" class="scope-note"></output>
+          <button id="collector-retry" type="button" hidden>Retry collector metrics</button>
+          <button id="collector-find-scopes" type="button" hidden>Find collector scopes</button>
+          <button id="collector-cancel-discovery" type="button" hidden>Cancel discovery</button>
+          <button id="collector-fit-context" type="button" hidden>Fit context</button>
+          <output id="collector-discovery-status" class="scope-note"></output>
+          <ul id="collector-scope-targets" aria-label="Retained collector scopes"></ul>
+          <output id="collector-sample-details" class="scope-note"></output>
+        </section>
+        <section id="timeline" class="timeline empty" tabindex="0" aria-label="Recorded timeline. Use the help above for navigation controls.">
+          <div id="timeline-loading" class="timeline-loading" hidden>
+            <div class="timeline-loading-panel timeline-loading-index">
+              <output id="timeline-progress-label">Loading timeline index…</output>
+              <progress id="timeline-progress" aria-label="Loading timeline index"></progress>
+            </div>
+          </div>
+          <div id="timeline-scroll" class="timeline-scroll">
+            <div id="collector-graphs" aria-label="Collector metric graphs"></div>
+            <div id="timeline-stage" class="timeline-stage">
+              <div id="timeline-surface" class="timeline-surface">
+                <canvas id="timeline-canvas" aria-hidden="true"></canvas>
+                <div id="lane-labels" class="lane-labels" aria-label="Thread lane controls"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <div class="timeline-coverage-row">
+          <output id="timeline-coverage" class="scope-note" aria-live="polite">Select a window.</output>
+          <button id="timeline-retry" type="button" hidden>Retry detail</button>
+        </div>
+      </section>
+      <div class="split analysis-split">
+        <section aria-labelledby="ranked-title">
+          <div class="section-heading">
+            <div><h3 id="ranked-title">Recorded zones · ranked by elapsed time</h3><p>Selected occurrence and thread. Inclusive ranges can overlap.</p></div>
+          </div>
+          <div id="ranked-zones" class="table-wrap"></div>
+        </section>
+        <section class="evidence-inspector" aria-labelledby="evidence-title">
+          <div class="section-heading">
+            <div><h3 id="evidence-title">Evidence inspector</h3><p>Exact records across both sample sources, including collapsed and offscreen lanes. Search uses the selected sample source. Selecting a sample switches to its source.</p></div>
+            <p id="evidence-count"></p>
+          </div>
+          <div id="evidence-list" class="table-wrap"></div>
+          <div class="button-row inspector-pagination" aria-label="Evidence pages">
+            <button id="evidence-previous" type="button" disabled>‹ Previous page</button>
+            <button id="evidence-next" type="button" disabled>Next page ›</button>
+          </div>
+        </section>
+      </div>
+      <p class="scope-note">Elapsed intervals include waits; they are not CPU execution costs. Highlights do not change sample denominators.</p>
+      <details id="raw-tree-panel" class="secondary-detail">
+        <summary>Full NVTX hierarchy</summary>
+        <div id="nvtx-tree" class="tree empty">Select a window.</div>
+      </details>
+      <details class="secondary-detail">
+        <summary>Selected range and timing details</summary>
+        <div class="split">
+          <section aria-labelledby="details-title"><div class="selection-heading"><h3 id="details-title">Selection details</h3><button id="reveal-selection" type="button" disabled>Reveal</button></div><dl id="selection-details" class="details"></dl></section>
+          <section id="phase-panel" aria-labelledby="budget-title"><h3 id="budget-title">Phase budget</h3><dl id="phase-budget" class="details"></dl></section>
+        </div>
+      </details>
+      </div>
+    </section>
+
+    <section id="aggregate-panel" class="panel" aria-labelledby="aggregate-title" hidden>
+      <h2 id="aggregate-title">Aggregate-only detail</h2>
+      <div id="aggregate-only" class="table-wrap empty">No detail loaded.</div>
+    </section>
+    <div id="samples-panel" class="split summaries" hidden>
+      <section class="panel" aria-labelledby="functions-title">
+        <div class="section-heading"><div><h2 id="functions-title">Function samples · CPU hotspots</h2><p>Ranked by self samples (recorded leaf). Bars show share of the selected source's eligible samples, not elapsed time or call counts.</p></div><p id="function-denominator"></p></div>
+        <div id="function-summary" class="table-wrap empty">No samples loaded.</div>
+      </section>
+      <section class="panel" aria-labelledby="modules-title">
+        <div class="section-heading"><div><h2 id="modules-title">Module samples</h2><p>Ranked by self samples. Full recorded module identity; unresolved samples stay included.</p></div><p id="module-denominator"></p></div>
+        <div id="module-summary" class="table-wrap empty">No samples loaded.</div>
+      </section>
+    </div>
+    <section id="stack-panel" class="panel" aria-labelledby="stack-title" hidden>
+      <div class="section-heading"><h2 id="stack-title">Full stack</h2><p id="stack-scope">Select a sample tick to inspect its stack.</p></div>
+      <ol id="full-stack" class="full-stack"></ol>
+    </section>
+  </main>
+  <div id="timeline-tooltip" role="tooltip" hidden></div>
+  <footer><p>The highlighted path is the largest recorded NVTX branch, not a proven causal critical path. Reconstructed sample support never contributes duration or denominator weight.</p></footer>
+  <script src="manifest.js"></script>
+  <script src="hot-path.js"></script>
+</body>
+</html>

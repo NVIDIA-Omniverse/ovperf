@@ -1,0 +1,135 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+     SPDX-License-Identifier: Apache-2.0 -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Live sensor images</title>
+<style>
+:root { color-scheme: dark; font: 12px/1.4 system-ui, sans-serif; color: #ddd; background: #161616; }
+* { box-sizing: border-box; }
+body { margin: 0; height: 380px; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 8px; }
+select { width: 100%; padding: 7px; border: 1px solid #444; border-radius: 5px; background: #222; color: #ddd; font: inherit; }
+select:focus-visible { outline: 2px solid #b9eb65; }
+p { margin: 0; }
+#status { color: #b9df7d; }
+#preview { min-height: 0; display: grid; place-items: center; border-radius: 6px; background: #090909; overflow: hidden; }
+#preview img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+#placeholder { color: #aaa; padding: 12px; text-align: center; }
+#timing { color: #aaa; font-variant-numeric: tabular-nums; }
+[hidden] { display: none !important; }
+</style>
+<select id="sensor" aria-label="Live sensor" disabled><option>Waiting for sensors…</option></select>
+<p id="status" role="status">Waiting for runtime</p>
+<div id="preview"><p id="placeholder">Waiting for completed image</p></div>
+<p id="timing">Simulation time: —<br>Request and decode: —</p>
+<script>
+const selector = document.getElementById('sensor');
+const status = document.getElementById('status');
+const preview = document.getElementById('preview');
+const placeholder = document.getElementById('placeholder');
+const timing = document.getElementById('timing');
+let selected = '', selection = 0, sequence = null, world = null;
+let catalog = '', sensors = [], image = null, inFlight = false, timer = null, ended = false;
+
+function clearImage(message) {
+  if (image) image.remove();
+  image = null; sequence = null;
+  placeholder.hidden = false; placeholder.textContent = message;
+  timing.textContent = 'Simulation time: —';
+  timing.append(document.createElement('br'), document.createTextNode('Request and decode: —'));
+}
+function chooseSensor(id) {
+  selected = id; selector.value = id; selection++;
+  clearImage('Waiting for completed image'); status.textContent = 'Waiting';
+}
+function updateSensors(entries) {
+  const signature = JSON.stringify(entries);
+  sensors = entries;
+  if (signature !== catalog) {
+    catalog = signature; selector.replaceChildren();
+    const groups = new Map();
+    for (const sensor of sensors) {
+      if (!groups.has(sensor.group)) {
+        const group = document.createElement('optgroup'); group.label = sensor.group;
+        groups.set(sensor.group, group); selector.append(group);
+      }
+      const option = document.createElement('option');
+      option.value = sensor.id; option.textContent = sensor.name; option.title = sensor.path;
+      groups.get(sensor.group).append(option);
+    }
+  }
+  selector.disabled = sensors.length === 0;
+  if (!sensors.some(sensor => sensor.id === selected)) {
+    chooseSensor((sensors.find(sensor => sensor.preview === 'image') || sensors[0])?.id || '');
+  }
+  selector.value = selected;
+}
+function schedule() {
+  clearTimeout(timer);
+  if (!ended && !document.hidden) timer = setTimeout(poll, 200);
+}
+async function poll() {
+  if (inFlight || ended || document.hidden) return;
+  inFlight = true;
+  const revision = selection, requested = selected, started = performance.now();
+  const query = new URLSearchParams();
+  if (requested) query.set('sensor', requested);
+  if (sequence !== null) query.set('after_sequence', String(sequence));
+  try {
+    const response = await fetch('observe?' + query, {cache: 'no-store', signal: AbortSignal.timeout(10000)});
+    if (revision !== selection || document.hidden) return;
+    if (response.status === 410) {
+      ended = true; selector.disabled = true; clearImage('Live viewing ended'); status.textContent = 'Ended'; return;
+    }
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const value = await response.json();
+    if (revision !== selection || document.hidden) return;
+    const identity = value.receipt ? JSON.stringify([value.receipt.world_generation, value.receipt.timeline_epoch]) : null;
+    if (identity !== world) { world = identity; clearImage('Waiting for completed image'); }
+    if (Array.isArray(value.sensors)) updateSensors(value.sensors);
+    if (Array.isArray(value.sensors)
+        && sensors.find(sensor => sensor.id === selected)?.preview === 'data') {
+      clearImage('No image preview for this data sensor'); status.textContent = 'No image preview'; return;
+    }
+    if (value.state === 'unavailable') {
+      clearImage('Sensor unavailable'); status.textContent = 'Unavailable'; return;
+    }
+    if (value.state === 'waiting') {
+      if (!value.sensors) selector.disabled = true;
+      clearImage('Waiting for completed image'); status.textContent = 'Waiting'; return;
+    }
+    if (!selected) { clearImage('No installed sensors'); status.textContent = 'Unavailable'; return; }
+    if (revision !== selection || requested !== selected) return;
+    const frame = value.frame;
+    if (frame && value.image && frame.sensor === selected
+        && JSON.stringify([frame.world_generation, frame.timeline_epoch]) === world) {
+      const decoded = new Image(); decoded.alt = selector.selectedOptions[0]?.textContent || selected;
+      decoded.src = 'data:image/png;base64,' + value.image;
+      await decoded.decode();
+      if (revision !== selection || requested !== selected || document.hidden) return;
+      if (image) image.remove();
+      image = decoded; preview.append(image); placeholder.hidden = true;
+      sequence = frame.sequence;
+      timing.textContent = 'Simulation time: ' + frame.simulation_time_ns + ' ns';
+      timing.append(document.createElement('br'), document.createTextNode(
+        'Request and decode: ' + (performance.now() - started).toFixed(1) + ' ms'));
+      status.textContent = 'Live';
+    } else if (!image) status.textContent = 'Waiting for completed image';
+  } catch (error) {
+    if (revision === selection && !document.hidden) {
+      clearImage('Runtime disconnected'); status.textContent = 'Disconnected · retrying';
+    }
+  } finally {
+    inFlight = false; schedule();
+  }
+}
+selector.addEventListener('change', () => { chooseSensor(selector.value); schedule(); });
+document.addEventListener('visibilitychange', () => {
+  if (ended) return;
+  clearTimeout(timer); selection++; clearImage('Waiting for completed image');
+  if (!document.hidden) schedule();
+});
+poll();
+</script>
+</html>

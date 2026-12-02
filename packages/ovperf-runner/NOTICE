@@ -1,0 +1,10 @@
+ovperf-runner
+Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This package is distributed under the Apache License, Version 2.0.
+See LICENSE for the full license text.
+
+The wheel contains Python modules and documentation; it does not bundle native
+libraries or separately installed Python dependencies. Those dependencies retain
+their own licenses and notices. In particular, the native collector and its
+third-party notices belong to the separately distributed ovperf-collector wheel.

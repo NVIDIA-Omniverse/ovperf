@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+[project]
+name = "ovperf-multinode"
+version = "0.1.3"
+description = "Multi-node benchmark sessions, telemetry reduction and span lanes for ovperf"
+readme = "README.pypi.md"
+license = "Apache-2.0"
+license-files = ["EXTERNAL-MATERIALS-NOTICE.txt", "LICENSE", "THIRD-PARTY-NOTICES.txt", "src/ovperf/multinode/_vendor/yatp/LICENSE", "src/ovperf/multinode/_vendor/yatp/NOTICE"]
+requires-python = ">=3.10"
+dependencies = [
+    # Measure() builds its host watcher from the C sources this collector packages (from 0.5.0).
+    "ovperf-collector>=0.5.0,<0.6",
+    "ovperf-remote",
+]
+
+[project.entry-points.pytest11]
+ovperf_multinode = "ovperf.multinode.pytest_plugin"
+
+[project.optional-dependencies]
+# Compatibility for existing installs: YATP is bundled in the base package.
+yatp = []
+
+[build-system]
+requires = ["uv_build>=0.11.1,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "ovperf"
+namespace = true
+
+[tool.uv.sources]
+ovperf-collector = { workspace = true }
+ovperf-remote = { workspace = true }
