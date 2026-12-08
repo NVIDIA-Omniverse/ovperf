@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
 __pycache__/
 *.py[cod]
 *.egg-info/
@@ -5,3 +8,5 @@ __pycache__/
 .venv/
 build/
 dist/
+# The package's copy of the root LICENSE, written by a build.
+/packages/ovperf-collector/LICENSE

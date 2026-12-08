@@ -1,0 +1,33 @@
+Third-party notices for ovperf-collector
+======================================
+
+NVTX3
+Copyright (c) 2009-2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+Licensed under Apache-2.0 WITH LLVM-exception.
+Source headers: third_party/nvtx3/; in native wheels also
+ovperf_collector/sdk/source/third_party/nvtx3/.
+Complete terms: LICENSE-NVTX.txt and third_party/nvtx3/LICENSE.txt.
+
+MinGW-w64 runtime (Windows only)
+Copyright (c) 2009 - 2013 by the mingw-w64 project.
+Additional authors and notices include Kai Tietz, Egor Duda, Keith Marshall,
+David M. Gay and Lucent Technologies.
+Licensed under ZPL-2.1, public-domain declarations and the file-specific
+permissive terms reproduced in LICENSE-MINGW-W64.txt.
+Statically incorporated runtime portions: ovperf_collector.dll.
+Linker startup inputs also include crtbegin.c and crtend.c, which are empty
+translation units under the MinGW-w64 public-domain declaration.
+Complete terms and individual attributions: LICENSE-MINGW-W64.txt.
+
+LLVM compiler-rt builtins (Windows only)
+LLVM Project; licensed under Apache-2.0 WITH LLVM-exception.
+Statically incorporated stack probe (x86_64/chkstk.S): ovperf_collector.dll.
+Complete terms and upstream provenance: LICENSE-LLVM.txt.
+
+NVML header usage
+Copyright NVIDIA Corporation. The official header is used only for building
+and remains under the NVIDIA terms reproduced in LICENSE-NVML.txt.
+Neither the header nor the NVML driver library is included in this package.
+Usage notice: LICENSE-NVML.txt.
+
+In wheels, these notice and license paths are under .dist-info/licenses/.

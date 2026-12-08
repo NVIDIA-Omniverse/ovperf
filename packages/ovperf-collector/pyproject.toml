@@ -1,0 +1,55 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+# This package is not pure Python: it builds a C shared library that the C++
+# header and the Python package both load. That is why the build backend is
+# setuptools.
+[build-system]
+requires = ["setuptools>=77,<85", "wheel<1", "cmake>=3.22,<5; sys_platform == 'win32' or (sys_platform == 'darwin' and platform_machine == 'arm64')", "ninja<2; sys_platform == 'win32' or (sys_platform == 'darwin' and platform_machine == 'arm64')"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ovperf-collector"
+version = "0.5.0"
+description = "Low-overhead system metric collection: CPU, memory and GPU as time series, with Nsight helpers"
+readme = "README.pypi.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE", "LICENSE-NVTX.txt", "LICENSE-NVML.txt", "LICENSE-MINGW-W64.txt", "LICENSE-LLVM.txt", "third_party/nvtx3/LICENSE.txt", "THIRD-PARTY-NOTICES.txt"]
+authors = [{ name = "Omniverse Runtime Performance" }]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: MacOS :: MacOS X",
+]
+# Zero runtime dependencies, and they stay zero. NVML is opened with dlopen()
+# by the C core and NVTX3 is vendored, so nothing has to be installed for GPU
+# metrics or for the Nsight timeline. Only a driver has to be present, or not.
+dependencies = []
+
+[project.scripts]
+ovperf-collector = "ovperf_collector.__main__:main"
+
+# For running this package's own tests from a source checkout. The tests of
+# tools/multi_gpu_check.py also need psutil, which that tool imports.
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+# Only for export_parquet(). The core stays dependency free; a caller that
+# never writes Parquet installs nothing extra.
+parquet = ["pyarrow>=14"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+# Native wheel contents come only from build_ext, never editable-install output.
+[tool.setuptools.exclude-package-data]
+ovperf_collector = ["*.so*", "*.dll", "*.dylib"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "gpu: needs an NVIDIA GPU and a working NVML",
+    "mgpu: requires two physical NVIDIA GPUs",
+    "nsys: needs Nsight Systems on PATH",
+]

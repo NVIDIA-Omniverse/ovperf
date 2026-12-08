@@ -7,3 +7,40 @@ ovperf-multinode includes YATP under Apache-2.0. Its license, notice and
 vendor record ship alongside the source in
 packages/ovperf-multinode/src/ovperf/multinode/_vendor/yatp/. See also
 packages/ovperf-multinode/THIRD-PARTY-NOTICES.txt.
+
+NVTX
+----
+The ovperf-collector source tree vendors the NVIDIA Tools Extension (NVTX) v3 C
+headers under packages/ovperf-collector/third_party/nvtx3. The headers contribute
+instrumentation code to the collector's native library and are licensed under
+Apache-2.0 WITH LLVM-exception.
+
+Copyright (c) 2009-2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+The original vendored files and their attribution remain unchanged. The complete
+license text is in packages/ovperf-collector/LICENSE-NVTX.txt, copied from
+https://nvidia.github.io/NVTX/LICENSE.txt. The same complete terms are kept
+in packages/ovperf-collector/third_party/nvtx3/LICENSE.txt; original attribution
+is retained above, in the vendored headers and in the package README files.
+
+Collector wheels include the first-party LICENSE, LICENSE-NVTX.txt and the
+vendored LICENSE.txt in their distribution metadata. Source distributions retain
+these files at their package-relative paths.
+
+Windows toolchain runtimes
+--------------------------
+Windows wheels built with llvm-mingw statically include MinGW-w64 runtime
+code and LLVM compiler-rt builtins. The applicable copyright notices and
+license texts are distributed in packages/ovperf-collector/LICENSE-MINGW-W64.txt
+and packages/ovperf-collector/LICENSE-LLVM.txt and in wheel metadata. These
+files identify the pinned upstream sources and the covered runtime components.
+
+NVML
+----
+ovperf-collector compiles against the unmodified official NVIDIA Management
+Library (NVML) header as a pinned build-only dependency. Its NVIDIA usage notice
+is retained in packages/ovperf-collector/c/src/ovpc_gpu.c and
+packages/ovperf-collector/LICENSE-NVML.txt, which is also included in wheel
+metadata. The header is not vendored or included in wheels or source archives.
+No NVML library is bundled; NVML is loaded dynamically from the NVIDIA driver
+supplied by the runtime environment. The header remains under its own NVIDIA
+terms, not the collector's Apache-2.0 license.

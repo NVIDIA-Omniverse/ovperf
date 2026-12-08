@@ -1,0 +1,6 @@
+{
+  "url": "https://developer.download.nvidia.com/compute/cuda/redist/cuda_nvml_dev/linux-x86_64/cuda_nvml_dev-linux-x86_64-13.1.68-archive.tar.xz",
+  "archive_sha256": "f6c9f839db48bc1dcb9624a6654afb5de3056334eff80be6df51a3ca8eb9266f",
+  "member": "cuda_nvml_dev-linux-x86_64-13.1.68-archive/include/nvml.h",
+  "header_sha256": "db91d4e136fa55ab793e5f2db045caf4a3ec9f8a7a410009c08aec8f8824e55f"
+}

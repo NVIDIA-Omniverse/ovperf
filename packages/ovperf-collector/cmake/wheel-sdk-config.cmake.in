@@ -1,0 +1,38 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+# A prebuilt native SDK. This file does not find Python or compile the core.
+if(TARGET ovperf_collector::ovpc_core)
+    return()
+endif()
+if(@SDK_WINDOWS@ AND NOT WIN32 OR NOT @SDK_WINDOWS@ AND NOT CMAKE_SYSTEM_NAME STREQUAL "@SDK_SYSTEM@")
+    message(FATAL_ERROR "This ovperf_collector SDK is built for @SDK_PLATFORM@")
+endif()
+@SDK_ARCHITECTURE_CHECK@if(DEFINED CMAKE_SIZEOF_VOID_P AND NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+    message(FATAL_ERROR "This ovperf_collector SDK requires a 64-bit target")
+endif()
+get_filename_component(_ovpc_sdk "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
+set(_ovpc_runtime "${_ovpc_sdk}/../@SDK_RUNTIME@")
+foreach(_ovpc_required "${_ovpc_runtime}" "${_ovpc_sdk}/include/ovperf_collector/ovperf_collector.h" @SDK_REQUIRED_IMPLIB@)
+    if(NOT EXISTS "${_ovpc_required}")
+        message(FATAL_ERROR "Incomplete ovperf_collector SDK: ${_ovpc_required}")
+    endif()
+endforeach()
+add_library(ovperf_collector::ovpc_core SHARED IMPORTED)
+set_target_properties(ovperf_collector::ovpc_core PROPERTIES
+    IMPORTED_LOCATION "${_ovpc_runtime}"
+    INTERFACE_INCLUDE_DIRECTORIES "${_ovpc_sdk}/include"
+    @SDK_LIBRARY_PROPERTIES@)
+add_library(ovperf_collector::core ALIAS ovperf_collector::ovpc_core)
+add_library(ovperf_collector::ovperf_collector INTERFACE IMPORTED)
+set_target_properties(ovperf_collector::ovperf_collector PROPERTIES
+    INTERFACE_INCLUDE_DIRECTORIES "${_ovpc_sdk}/include"
+    INTERFACE_COMPILE_FEATURES cxx_std_17
+    INTERFACE_LINK_LIBRARIES ovperf_collector::core)
+add_library(ovperf_collector::instrumentation_disabled INTERFACE IMPORTED)
+set_target_properties(ovperf_collector::instrumentation_disabled PROPERTIES
+    INTERFACE_INCLUDE_DIRECTORIES "${_ovpc_sdk}/include"
+    INTERFACE_COMPILE_FEATURES cxx_std_17
+    INTERFACE_COMPILE_DEFINITIONS OVPC_ENABLE_INSTRUMENTATION=0)
+unset(_ovpc_sdk)
+unset(_ovpc_runtime)
+unset(_ovpc_required)

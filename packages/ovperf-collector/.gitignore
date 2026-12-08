@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+build/
+dist/
+stage/
+*.egg-info/
+__pycache__/
+
+# Built into the package tree by `pip install -e .`
+src/ovperf_collector/libovperf_collector.so*
+src/ovperf_collector/libovperf_collector*.dylib
+src/ovperf_collector/ovperf_collector.dll
+src/ovperf_collector/sdk/
+
+# Written by the examples when they run, and by Nsight Systems
+run.json
+*.nsys-rep
+*.sqlite

@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+include CMakeLists.txt CHANGELOG.md
+recursive-include c *.c *.cpp *.h
+recursive-include cpp *.cpp *.hpp CMakeLists.txt
+recursive-include third_party *.h LICENSE* README.md
+recursive-include bench *.c CMakeLists.txt
+recursive-include examples *.cpp *.py
+recursive-include tools *.py *.c *.cpp CMakeLists.txt
+include tools/nvml_header.json
+recursive-include cmake *.cmake *.cmake.in
+recursive-include tests *.py
+recursive-include docs *.md
+# Editable installs may leave a native library beside the Python sources.
+# A source archive must rebuild it, never transport it as package data.
+global-exclude *.so* *.dll *.dylib *.o *.obj *.lib
+global-exclude nvml.h
+# Nor the SDK an editable install stages there, whose build inputs include a
+# Python script that would otherwise count as a module of the package.
+prune src/ovperf_collector/sdk
